@@ -2,29 +2,27 @@
 title: 製品要件
 description: OpenCode V2 に取り込むプロジェクトローカルの MCP 設定について、入力形式ごとの対応範囲、優先順位、エラー時の扱い、提供形態と成功条件を定義する。
 date: 2026-09-28
-updated: 2026-10-11
+updated: 2026-12-15
 ---
 
 ## 目的
 
-OpenCode V2 で、プロジェクトローカルの `.mcp.json` と、明示 opt-in した `.codex/config.toml` の MCP サーバー定義を取り込む軽量な OpenCode Plugin。
-
-OpenCode固有の `opencode.jsonc` にMCP設定を重複記述する必要をなくし、複数のagent harness間でプロジェクトのMCP設定を共有しやすくする。
+OpenCode V2 で、プロジェクトローカルの `.mcp.json` と、明示 opt-in した `.codex/config.toml` の MCP サーバー定義を取り込む軽量な OpenCode Plugin。OpenCode 固有の `opencode.jsonc` に MCP 設定を重複記述する必要をなくし、複数の agent harness 間でプロジェクトの MCP 設定を共有しやすくする。
 
 ## 基本方針
 
-- OpenCode V2のみを対象とする。
-- V1互換は提供しない。
-- OpenCodeが既にネイティブ対応している機能は再実装しない。
-- Claude Code等、特定ハーネス全体との互換性は目的にしない。
+- OpenCode V2 のみを対象とする。
+- V1 互換は提供しない。
+- OpenCode が既にネイティブ対応している機能は再実装しない。
+- Claude Code 等、特定ハーネス全体との互換性は目的にしない。
 - 責務はプロジェクトローカルの MCP 設定の取り込みに限定する。
-- 元の `.mcp.json` を正本とし、変換済みファイルは生成しない。
-- OpenCodeの設定ファイルを書き換えない。
+- 元の設定ファイル（`.mcp.json` / `.codex/config.toml`）を正本とし、変換済みファイルは生成しない。
+- OpenCode の設定ファイルを書き換えない。
 - 起動時のインメモリ変換だけで完結させる。
 
 ## 対象外
 
-以下はOpenCode自身に任せ、このPluginでは扱わない。
+以下は OpenCode 自身に任せ、この Plugin では扱わない。
 
 - `AGENTS.md`
 - `.agents/skills/`
@@ -33,13 +31,13 @@ OpenCode固有の `opencode.jsonc` にMCP設定を重複記述する必要をな
 - hooks
 - prompts
 - permissions
-- provider/model設定
-- Claude Code固有設定
-- GitHub Copilot固有設定
-- Agent Plugin形式
+- provider / model 設定
+- Claude Code 固有設定
+- GitHub Copilot 固有設定
+- Agent Plugin 形式
 - marketplace / plugin installation infrastructure
 
-将来OpenCode本体が `.mcp.json` をネイティブ対応した場合、このPluginは役目を終えられる程度の薄さを維持する。
+将来 OpenCode 本体が `.mcp.json` をネイティブ対応した場合、この Plugin は役目を終えられる程度の薄さを維持する。
 
 ## 入力
 
@@ -100,16 +98,16 @@ OpenCode V2 のプラグイン `options.sources` で入力元を選ぶ。省略�
 | `env` | 任意の文字列値のマップ。値の環境変数参照を展開し、OpenCode の local `environment` へ渡す。プロセス環境の継承や展開との違いは「環境変数とプレースホルダー」で説明する。 |
 | `cwd` | 任意の空白以外を含む文字列。展開せず、OpenCode の local `cwd` へ渡す。 |
 
-`type` を省略または `"stdio"` として `command` と `url` を併記した場合は、そのサーバーをスキップする。`command` がなく `url` だけを指定した場合は stdio 定義としての型検証に失敗し、入力ファイル全体を拒否する。HTTP 用の `headers` が付いていても現状は無視する。
+`type` を省略または `"stdio"` として `command` と `url` を併記した場合は、そのサーバーをスキップする。`command` がなく `url` だけを指定した場合は stdio 定義としての型検証に失敗し、入力ファイル全体を拒否する。HTTP 用の `headers` が付いていても型検証せず無視する。
 
 #### Streamable HTTP（`type: "http"` または `"streamable-http"`）
 
 | フィールド | 入力形式・対応方針 |
 | --- | --- |
-| `url` | 必須の絶対 HTTP(S) URL。変数参照があれば専用 opt-in のもとで展開した後に検証し、OpenCode の remote `url` へ渡す。 |
+| `url` | 必須の絶対 HTTP(S) URL。型検証では文字列であることだけを確認し、文字列以外の型違反はファイル全体を拒否する。変数参照があれば専用 opt-in のもとで展開した後に絶対 HTTP(S) URL として検証し、OpenCode の remote `url` へ渡す。静的な値を含め HTTP(S) URL として不正な場合は、そのサーバーだけをスキップする。 |
 | `headers` | 任意の文字列値のマップ。変数参照があれば専用 opt-in のもとで値を展開し、OpenCode の remote `headers` へ渡す。 |
 
-stdio 用の `command` / `args` / `env` / `cwd` を併記しても現状は無視される。
+stdio 用の `command` / `args` / `env` / `cwd` を併記しても型検証せず無視する。
 
 #### リモートの環境変数展開
 
@@ -218,10 +216,10 @@ Codex のサーバー定義には `type` フィールドがない。`url` があ
 | フィールド | 入力形式・現行の対応方針 |
 | --- | --- |
 | `mcp_servers.<name>` | トップレベルのテーブル。キーをサーバー名として扱う。`mcp_servers` がなければ何も追加しない。テーブル以外は診断する。 |
-| `enabled` | 真偽値。`false` なら取り込まない。省略・`true` なら以下を検証する。型違いはファイル全体を拒否する。 |
+| `enabled` | 真偽値。`false` なら取り込みや方針判定の対象外とする。ただし既知フィールドの型検証は `enabled = false` でも行い、型違いがあればファイル全体を拒否する（`command` と `url` は両方省略可）。 |
 | `startup_timeout_sec` / `startup_timeout_ms` / `tool_timeout_sec` | Codex の秒単位の起動・ツール実行タイムアウトと、起動タイムアウトのミリ秒単位の別名。現状は無視する。OpenCode のタイムアウトとの意味・単位の対応を調べてから変換可否を判断する。 |
 | `required` | 接続失敗時の起動失敗指定。現状は無視する。OpenCode に同等の動作を保証できるか要検討。 |
-| `enabled_tools` / `disabled_tools` | 文字列配列のツール許可リスト・拒否リスト。型違いはファイル全体を拒否する。Codex から登録したサーバーの MCP カタログが更新されるたびに OpenCode の `tool.transform` で元のツール名に照らして除外する。許可リストが空なら全ツールを除外し、両方に載るツールは拒否する。同名の OpenCode ネイティブ定義が優先された場合はフィルタを適用しない。正規化したサーバー名が他の定義と衝突する場合は、別サーバーのツールを除外しないよう Codex サーバーごとスキップして診断する。stdio と Streamable HTTP の実接続で、一覧からの除外、ローカルのダミーモデル経由の Code Mode による呼び出し拒否、切断・再接続後の維持を確認済み。進行中のモデルリクエストが取得済みのツールスナップショットには遡及しない。 |
+| `enabled_tools` / `disabled_tools` | 文字列配列のツール許可リスト・拒否リスト。型違いはファイル全体を拒否する。Codex から登録したサーバーの MCP カタログが更新されるたびに OpenCode の `tool.transform` で元のツール名に照らして除外する。許可リストが空なら全ツールを除外し、両方に載るツールは拒否する。同名の OpenCode ネイティブ定義が優先された場合はフィルタを適用しない。正規化したサーバー名が他の定義と衝突する場合は、別サーバーのツールを除外しないよう Codex サーバーごとスキップして診断する。切断・再接続後も維持されるが、進行中のモデルリクエストが取得済みのツールスナップショットには遡及しない。実接続での検証手順は [手動動作確認](./manual-testing.md) に記録する。 |
 | `default_tools_approval_mode` / `[mcp_servers.<name>.tools.<tool>].approval_mode` | ツールごとの承認方針。現状は**無視してサーバーを登録する**。Codex の `auto` / `prompt` / `writes` / `approve` と OpenCode の `allow` / `ask` / `deny` が同じ動作を保証するわけではない。特に `writes` はツールの読み取り専用ヒントに依存するため、再現可能な範囲を確認するまでは自動変換しない。 |
 | `[mcp_servers.<name>.tools.<tool>].output_token_limit` | ツールごとの出力トークン上限。現状は無視してサーバーを登録する。承認方針とは別の制約として、OpenCode に同等の上限を適用できるか要検討。 |
 | 上記・下記以外のサーバー項目 | 現状は無視する。未知の認証・実行・権限制約まで安全に無視できるという保証ではない。 |
@@ -237,13 +235,13 @@ Codex のサーバー定義には `type` フィールドがない。`url` があ
 | `env_vars` | Codex の環境変数転送指定。現状はサーバーごとスキップして診断する。`env` とは別の機能であり、ローカル・リモートの値の取得元も含めて要検討。 |
 | `experimental_environment` | Codex 固有の stdio サーバーの実行場所指定 `local` / `remote`。MCP 標準の設定項目でも HTTP の remote transport でもない。現状は無視して OpenCode のローカル stdio として登録する。リモート executor の再現は対象外とし、`remote` を指定していた場合に実行場所が変わる点は利用者側で確認する。 |
 
-HTTP 用の `http_headers` を付けても現状は無視される。`env_http_headers`、`bearer_token_env_var`、`http_headers_helper`、`auth`、`oauth`、`bearer_token` を付けた場合はサーバーをスキップする。
+HTTP 用の `http_headers` は型検証の対象で、型違いならファイル全体を拒否し、正常な型であれば変換時に無視する。`env_http_headers`、`bearer_token_env_var`、`http_headers_helper`、`auth`、`oauth`、`bearer_token` を付けた場合はサーバーをスキップする（`env_http_headers`・`bearer_token_env_var` の型違いはファイル全体を拒否する）。
 
 #### Streamable HTTP（`url` あり）
 
 | フィールド | 入力形式・現行の対応方針 |
 | --- | --- |
-| `url` | 必須の絶対 HTTP(S) URL。OpenCode の remote `url` へ渡す。`command` との併用はスキップする。 |
+| `url` | 必須の絶対 HTTP(S) URL。型検証の段階で判定し、不正ならファイル全体を拒否する。OpenCode の remote `url` へ渡す。`command` との併用はサーバーをスキップする。 |
 | `http_headers` | 任意の文字列値のマップ。OpenCode の remote `headers` へ変換する。 |
 | `env_http_headers` | ヘッダー名と環境変数名の文字列マップ。既定ではサーバー定義ごとスキップ。`allowCodexEnvHttpHeaders: true` 時のみ環境変数を読み、未設定・空白ならそのヘッダーを省略し、値があれば同名の静的ヘッダーより優先する。 |
 | `bearer_token_env_var` | Bearer トークンの環境変数名を表す非空文字列。既定ではサーバー定義ごとスキップ。同じ opt-in 時に `Authorization: Bearer <値>` を組み立て、同名の静的・環境変数由来ヘッダーより優先する。未設定・空白・不正な値ならサーバーごとスキップし、認証なしで登録しない。OAuth のログイン・更新は実装しない。 |
@@ -252,7 +250,7 @@ HTTP 用の `http_headers` を付けても現状は無視される。`env_http_h
 | `scopes` / `oauth_resource` | Codex が OAuth で要求するスコープの配列と対象リソースの指定。現状は無視する。認証の対象・権限が変わる可能性があるため、黙殺の安全性を要検討。 |
 | `bearer_token` | パーサーが認証の黙殺を避けるため拒否する項目。現状はサーバーごとスキップして診断する。Codex の一般的な設定項目としてのサポートを意味しない。 |
 
-stdio 用の `args` / `env` / `cwd`、Codex の `experimental_environment` を併記しても現状は無視される。`env_vars` は transport にかかわらず定義全体をスキップする。
+stdio 用の `args` / `env` / `cwd` は型検証の対象で、型違いならファイル全体を拒否し、正常な型であれば変換時に無視する。Codex の `experimental_environment` は型検証せず無視する。`env_vars` は transport にかかわらず定義全体をスキップする。
 
 トップレベルの `mcp_optional_startup_grace_ms`、`mcp_oauth_callback_port`、`mcp_oauth_callback_url`、`mcp_oauth_credentials_store` など、`mcp_servers` 以外の Codex 設定はすべて無視する。これらは現状のパーサーによる取り込み範囲外であり、Codex 全体の設定互換は目指さない。
 
@@ -279,9 +277,9 @@ flowchart TB
 
 各段階の実装上の構成は [アーキテクチャ](./architecture.md) に記録する。
 
-## OpenCode統合
+## OpenCode 統合
 
-OpenCode V2 Plugin APIのMCP extension pointを使用する。
+OpenCode V2 Plugin API の MCP extension point を使用する。Codex のツール制限を適用する場合のみ `tool.transform` も併用する。
 
 Plugin ID:
 
@@ -291,53 +289,27 @@ opencode-mcp-config-importer
 
 ## 設定優先順位
 
-OpenCodeネイティブ設定を優先する。
+OpenCode ネイティブ設定を最優先する。同じ server name が `opencode.jsonc` と入力元の設定ファイルの両方に存在する場合は、OpenCode ネイティブ設定を採用する。取り込み元はフォールバックの import source として扱う。
 
-同じserver nameが `.mcp.json` と `opencode.jsonc` の両方に存在する場合は、`opencode.jsonc` 側を採用する。
-
-`.mcp.json` はfallback/import sourceとして扱う。
-
-Codex を有効化した場合も OpenCode ネイティブ設定を最優先する。import 元同士で同名サーバーがある場合は `sources` の先に書いた入力元の有効な定義を採用し、通常は衝突警告を出さない。設定上の優先順位をエージェント向けの警告に依存させない。
+複数の入力元（`.mcp.json` と `.codex/config.toml`）を有効化し、入力元同士で同名サーバーがある場合は、`sources` の先に書いた入力元の有効な定義を採用し、通常は衝突警告を出さない。設定上の優先順位をエージェント向けの警告に依存させない。
 
 ## エラー処理
 
-`.mcp.json` が存在しない場合は何もしない。
+選択した入力ファイル（`.mcp.json` / `.codex/config.toml`）が存在しない場合は何もしない。JSON または TOML が不正な場合は、対象ファイルと理由が分かる診断を出す。
 
-JSONが不正な場合は対象ファイルと理由が分かる診断を出す。
-
-未知のフィールドは可能な限り無視する。
-
-既知の構造・フィールドに型違反があれば、入力ファイル全体を取り込まない。型検証後の opt-in 不足・変数展開失敗・未対応の認証などはサーバー単位でスキップし、他の正常なサーバーを維持する。
-
-secretになり得る値をログへ出力しない。
+未知のフィールドは可能な限り無視する。既知の構造・フィールドに型違反があれば、その入力ファイル全体を取り込まない。型検証後の opt-in 不足・変数展開失敗・未対応の認証などはサーバー単位でスキップし、他の正常なサーバーを維持する。secret になり得る値をログへ出力しない。
 
 ## `.mcp.json` dialect
 
-MCP protocolそのものと `.mcp.json` のclient-side設定形式は別物であることをREADMEで明記する。
-
-広く使われているプロジェクトローカルの `.mcp.json` の共通部分のみを対象とする。
-
-特定ハーネス固有拡張を大量に取り込まない。
+MCP プロトコルそのものと `.mcp.json` のクライアント側設定形式は別物であることを README で明記する。広く使われているプロジェクトローカルの `.mcp.json` の共通部分のみを対象とし、特定ハーネス固有拡張を大量に取り込まない。
 
 ## 配布
 
-OpenCode V2 Pluginとしてnpm packageで配布する。
-
-利用者はOpenCodeのPlugin機構から追加できる形を想定する。
-
-グローバルPluginとして導入し、各repositoryの `.mcp.json` を自動利用できるUXを推奨する。
-
-バージョン管理・公開物・公開前確認の流れは [リリースフロー](./release-flow.md) に記録する。
+OpenCode V2 Plugin として npm package で配布する。利用者は OpenCode の Plugin 機構から追加できる形を想定し、グローバル Plugin として導入して各リポジトリの `.mcp.json` を自動利用できる UX を推奨する。バージョン管理・公開物・公開前確認の流れは [リリースフロー](./release-flow.md) に記録する。
 
 ## セキュリティ
 
-Plugin自身はcommandを実行しない。
-
-`.mcp.json` を読み、OpenCodeへserver definitionとして渡すだけにする。
-
-環境変数やheader値などsecretになり得る値をログへ出さない。
-
-ファイル探索はworkspace外へ不用意に広げない。
+Plugin 自身は外部コマンドを実行しない。選択された入力ファイル（`.mcp.json` / `.codex/config.toml`）を読み、OpenCode へサーバー定義として渡すことと、Codex から取り込んだサーバーに対するツール制限の適用だけを行う。環境変数やヘッダー値など secret になり得る値をログへ出さず、ファイル探索はワークスペース外へ不用意に広げない。
 
 ## 成功条件
 
@@ -349,11 +321,11 @@ repo/
 └─ ...
 ```
 
-だけで、そのMCP server群をOpenCode V2から利用できる。
+だけで、その MCP サーバー群を OpenCode V2 から利用できる。また、`sources` に `"codex"` を明示した場合はプロジェクトルートの `.codex/config.toml` の `[mcp_servers]` も同様に利用できる。
 
 かつ、
 
-- repositoryに生成ファイルを追加しない
-- `.mcp.json` を変更しない
-- OpenCodeネイティブMCP設定を壊さない
-- `AGENTS.md` / Skills等には介入しない
+- リポジトリに生成ファイルを追加しない
+- 元の設定ファイル（`.mcp.json` / `.codex/config.toml`）を変更しない
+- OpenCode ネイティブ MCP 設定を壊さない
+- `AGENTS.md` / Skills 等には介入しない
