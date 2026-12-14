@@ -15,7 +15,7 @@ date: 2026-10-02
 
 `package.json` の `files` は `src` を指定する。npm はその指定とは別に `package.json`、README、LICENSE を同梱する。`README.ja.md` も README のファイル名として扱われるため含まれる。想定する配布物は `package.json`、`LICENSE`、`README.md`、`README.ja.md` と実行に必要な `src/` 内のファイルである。テスト、開発用スクリプト、`docs/`、ローカル設定、秘密値、開発用の依存関係・キャッシュは含めない。梱包規則やファイル構成が変わり得るため、想定だけで判断しない。
 
-公開前には型チェック、単体テスト、lint、整形確認を通す。`package.json` の `files` と npm の梱包規則を収録物の正本とし、`preview` で同梱予定ファイルの一覧を確認できるようにする。ソースをそのまま配布するため、preview と publish の `npm pack` はどちらも `--ignore-scripts` を指定する。公開 workflow は `npm pack` が成功し、生成された `.tgz` が存在することを確認する。収録ファイルの全件リストを再定義したり、tarball を展開して `package.json` を重複検査したりしない。実接続のスモークテストは公開の必須条件ではない。必要に応じて別途 `manual-testing.md` に沿って実施し、単体テストや CI が実接続を検証しているとはみなさない。公開 workflow は、検証したチェックアウトから一度だけ作った同じ `.tgz` を GitHub Release の asset と npm 公開に使う。
+公開前には型チェック、単体テスト、lint、整形確認を通す。`package.json` の `files` と npm の梱包規則を収録物の正本とし、`preview` で同梱予定ファイルの一覧を確認できるようにする。ソースをそのまま配布するため、preview と publish の `npm pack` はどちらも `--ignore-scripts` を指定する。公開 workflow は `npm pack` が成功し、生成された `.tgz` が存在することを確認する。収録ファイルの全件リストを再定義したり、tarball を展開して `package.json` を重複検査したりしない。実接続のスモークテストは公開の必須条件ではない。必要に応じて別途 [手動動作確認](./manual-testing.md) に沿って実施し、単体テストや CI が実接続を検証しているとはみなさない。公開 workflow は、検証したチェックアウトから一度だけ作った同じ `.tgz` を GitHub Release の asset と npm 公開に使う。
 
 ## 通常開発と Release Notes
 
